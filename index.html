@@ -1,0 +1,881 @@
+<!DOCTYPE html>  
+<html lang="es">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<title>Transformación Inteligente · Consultoría IA</title>  
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">  
+<style>  
+  :root {  
+    --ink: #0a0a0f;  
+    --paper: #f5f2ec;  
+    --gold: #c8a96e;  
+    --gold-light: #e8d5a3;  
+    --red: #c8372d;  
+    --teal: #1a6b6b;  
+    --slate: #2d3748;  
+    --muted: #8a8a9a;  
+    --line: rgba(200,169,110,0.25);  
+  }  
+  
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }  
+  
+  body {  
+    font-family: 'DM Sans', sans-serif;  
+    background: var(--ink);  
+    color: var(--paper);  
+    overflow: hidden;  
+    height: 100vh;  
+    width: 100vw;  
+    cursor: default;  
+  }  
+  
+  /* ── NAV ── */  
+  nav {  
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;  
+    display: flex; align-items: center; justify-content: space-between;  
+    padding: 1rem 2.5rem;  
+    border-bottom: 1px solid var(--line);  
+    background: rgba(10,10,15,0.85);  
+    backdrop-filter: blur(16px);  
+  }  
+  .nav-brand {  
+    font-family: 'Bebas Neue', sans-serif;  
+    font-size: 1.1rem; letter-spacing: 0.18em; color: var(--gold);  
+  }  
+  .nav-controls { display: flex; align-items: center; gap: 1.2rem; }  
+  .nav-counter { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.1em; }  
+  .nav-btn {  
+    background: none; border: 1px solid var(--line); color: var(--paper);  
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer;  
+    display: flex; align-items: center; justify-content: center;  
+    transition: all 0.2s; font-size: 0.9rem;  
+  }  
+  .nav-btn:hover { border-color: var(--gold); color: var(--gold); }  
+  
+  /* ── SLIDES CONTAINER ── */  
+  .deck { width: 100vw; height: 100vh; position: relative; overflow: hidden; }  
+  
+  .slide {  
+    position: absolute; inset: 0;  
+    display: flex; align-items: center; justify-content: center;  
+    padding: 5rem 2rem 2rem;  
+    opacity: 0; pointer-events: none;  
+    transform: translateY(24px);  
+    transition: opacity 0.5s ease, transform 0.5s ease;  
+  }  
+  .slide.active {  
+    opacity: 1; pointer-events: all; transform: translateY(0);  
+  }  
+  
+  /* ── PROGRESS BAR ── */  
+  .progress {  
+    position: fixed; bottom: 0; left: 0; right: 0; height: 3px;  
+    background: rgba(255,255,255,0.08);  
+  }  
+  .progress-fill {  
+    height: 100%; background: linear-gradient(90deg, var(--teal), var(--gold));  
+    transition: width 0.4s ease;  
+  }  
+  
+  /* ── DOT NAV ── */  
+  .dots {  
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);  
+    display: flex; gap: 0.5rem; z-index: 100;  
+  }  
+  .dot {  
+    width: 6px; height: 6px; border-radius: 50%;  
+    background: rgba(255,255,255,0.2); border: none; cursor: pointer;  
+    transition: all 0.3s; padding: 0;  
+  }  
+  .dot.active { background: var(--gold); transform: scale(1.4); }  
+  
+  /* ── DECORATIVE ELEMENTS ── */  
+  .grid-bg {  
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;  
+    background-image:  
+      linear-gradient(rgba(200,169,110,0.04) 1px, transparent 1px),  
+      linear-gradient(90deg, rgba(200,169,110,0.04) 1px, transparent 1px);  
+    background-size: 60px 60px;  
+  }  
+  .noise {  
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;  
+    opacity: 0.03;  
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");  
+    background-size: 200px 200px;  
+  }  
+  
+  .content { position: relative; z-index: 1; width: 100%; max-width: 960px; }  
+  
+  /* ── TYPOGRAPHY HELPERS ── */  
+  .eyebrow {  
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;  
+    color: var(--gold); margin-bottom: 0.8rem; font-weight: 500;  
+  }  
+  .display {  
+    font-family: 'Bebas Neue', sans-serif;  
+    line-height: 0.92; letter-spacing: 0.02em;  
+  }  
+  .serif { font-family: 'DM Serif Display', serif; }  
+  .body-sm { font-size: 0.88rem; line-height: 1.7; color: rgba(245,242,236,0.7); }  
+  
+  /* ─────────────────────────────────── SLIDE 1 ── */  
+  #s1 { background: var(--ink); }  
+  #s1 .hero-grid {  
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center;  
+  }  
+  #s1 .big-title { font-size: clamp(3.5rem, 7vw, 6.5rem); color: var(--paper); }  
+  #s1 .big-title span { color: var(--gold); }  
+  #s1 .tagline {  
+    font-size: 1rem; line-height: 1.8; color: rgba(245,242,236,0.65);  
+    margin: 1.5rem 0;  
+  }  
+  #s1 .impact-box {  
+    border-left: 3px solid var(--gold);  
+    padding: 1rem 1.5rem;  
+    background: rgba(200,169,110,0.06);  
+    border-radius: 0 8px 8px 0;  
+    font-family: 'DM Serif Display', serif;  
+    font-size: 1.05rem; line-height: 1.6;  
+    color: var(--gold-light);  
+  }  
+  #s1 .hero-visual {  
+    display: flex; align-items: center; justify-content: center;  
+  }  
+  #s1 .orbit {  
+    width: 280px; height: 280px; position: relative;  
+    border: 1px dashed rgba(200,169,110,0.2); border-radius: 50%;  
+    animation: spin 20s linear infinite;  
+  }  
+  #s1 .orbit::before {  
+    content: ''; position: absolute; inset: 20px;  
+    border: 1px dashed rgba(200,169,110,0.12); border-radius: 50%;  
+  }  
+  #s1 .orbit-center {  
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;  
+    animation: spin 20s linear infinite reverse;  
+  }  
+  #s1 .orbit-icon {  
+    width: 90px; height: 90px; background: linear-gradient(135deg, var(--teal), #0f4444);  
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;  
+    font-size: 2.2rem; box-shadow: 0 0 40px rgba(26,107,107,0.4);  
+  }  
+  #s1 .orbit-node {  
+    position: absolute; width: 36px; height: 36px;  
+    background: var(--ink); border: 1px solid var(--gold);  
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;  
+    font-size: 0.9rem;  
+  }  
+  #s1 .n1 { top: -18px; left: 50%; transform: translateX(-50%); }  
+  #s1 .n2 { right: -18px; top: 50%; transform: translateY(-50%); }  
+  #s1 .n3 { bottom: -18px; left: 50%; transform: translateX(-50%); }  
+  #s1 .n4 { left: -18px; top: 50%; transform: translateY(-50%); }  
+  @keyframes spin { to { transform: rotate(360deg); } }  
+  
+  /* ─────────────────────────────────── SLIDE 2 ── */  
+  #s2 { background: #0c0c12; }  
+  #s2 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; }  
+  #s2 .big-num {  
+    font-family: 'Bebas Neue', sans-serif;  
+    font-size: 9rem; color: rgba(200,169,110,0.08); line-height: 1;  
+    position: absolute; top: -1rem; left: -1rem; pointer-events: none;  
+  }  
+  #s2 .left-side { position: relative; padding-top: 1rem; }  
+  #s2 .main-title { font-size: clamp(2.5rem, 4vw, 3.5rem); color: var(--paper); }  
+  #s2 .main-title em { color: var(--red); font-style: normal; }  
+  #s2 .pain-list { list-style: none; display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem; }  
+  #s2 .pain-list li {  
+    display: flex; align-items: flex-start; gap: 0.75rem;  
+    font-size: 0.9rem; color: rgba(245,242,236,0.75);  
+    padding: 0.75rem 1rem;  
+    border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;  
+    background: rgba(255,255,255,0.02);  
+  }  
+  #s2 .pain-list li .icon { color: var(--red); font-size: 0.8rem; margin-top: 2px; flex-shrink: 0; }  
+  #s2 .quote-block {  
+    margin-top: 2rem; padding: 1.5rem;  
+    background: linear-gradient(135deg, rgba(200,56,45,0.1), rgba(200,56,45,0.04));  
+    border-radius: 12px; border: 1px solid rgba(200,56,45,0.2);  
+  }  
+  #s2 .quote-block p { font-family: 'DM Serif Display', serif; font-size: 1rem; line-height: 1.6; color: #f0a9a5; }  
+  
+  /* ─────────────────────────────────── SLIDE 3 ── */  
+  #s3 { background: #080d0d; }  
+  #s3 .opp-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 4rem; align-items: center; }  
+  #s3 .section-title { font-size: clamp(2.5rem, 4vw, 3.8rem); }  
+  #s3 .section-title .accent { color: var(--teal); }  
+  #s3 .benefits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }  
+  #s3 .benefit-card {  
+    padding: 0.9rem 1rem; border-radius: 8px;  
+    background: rgba(26,107,107,0.08); border: 1px solid rgba(26,107,107,0.2);  
+    font-size: 0.83rem; color: rgba(245,242,236,0.8);  
+    display: flex; align-items: flex-start; gap: 0.6rem;  
+    transition: all 0.2s;  
+  }  
+  #s3 .benefit-card:hover { background: rgba(26,107,107,0.15); border-color: var(--teal); transform: translateY(-2px); }  
+  #s3 .benefit-card .bc-icon { color: var(--teal); font-size: 0.9rem; flex-shrink: 0; margin-top: 1px; }  
+  #s3 .teal-quote {  
+    grid-column: 1/-1; margin-top: 0.5rem; padding: 1rem 1.5rem;  
+    background: rgba(26,107,107,0.12); border-left: 3px solid var(--teal);  
+    border-radius: 0 8px 8px 0; font-family: 'DM Serif Display', serif;  
+    font-size: 1rem; color: #7ecaca;  
+  }  
+  
+  /* ─────────────────────────────────── SLIDE 4 ── */  
+  #s4 { background: #090a0f; }  
+  #s4 .sol-title { font-size: clamp(2.8rem, 5vw, 4.5rem); text-align: center; margin-bottom: 2rem; }  
+  #s4 .pillars {  
+    display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap;  
+    margin-top: 0.5rem;  
+  }  
+  #s4 .pillar {  
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;  
+    padding: 1.4rem 1.8rem; border-radius: 12px; width: 140px;  
+    cursor: default; transition: all 0.3s;  
+    position: relative; overflow: hidden;  
+  }  
+  #s4 .pillar::before {  
+    content: ''; position: absolute; inset: 0;  
+    background: linear-gradient(180deg, rgba(200,169,110,0.12), rgba(200,169,110,0.03));  
+    opacity: 0; transition: opacity 0.3s;  
+  }  
+  #s4 .pillar:hover::before { opacity: 1; }  
+  #s4 .pillar:hover { transform: translateY(-6px); }  
+  #s4 .pillar-icon { font-size: 2rem; }  
+  #s4 .pillar-label {  
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;  
+    letter-spacing: 0.1em; color: var(--gold);  
+  }  
+  #s4 .pillar-desc { font-size: 0.72rem; text-align: center; color: rgba(245,242,236,0.5); line-height: 1.4; }  
+  #s4 .p1 { background: rgba(200,169,110,0.06); border: 1px solid rgba(200,169,110,0.2); }  
+  #s4 .p2 { background: rgba(26,107,107,0.06); border: 1px solid rgba(26,107,107,0.2); }  
+  #s4 .p3 { background: rgba(200,56,45,0.06); border: 1px solid rgba(200,56,45,0.2); }  
+  #s4 .p4 { background: rgba(200,169,110,0.06); border: 1px solid rgba(200,169,110,0.2); }  
+  #s4 .p5 { background: rgba(26,107,107,0.06); border: 1px solid rgba(26,107,107,0.2); }  
+  #s4 .approach-box {  
+    text-align: center; margin-top: 2rem;  
+    padding: 1.2rem 2rem; border-radius: 12px;  
+    background: rgba(255,255,255,0.03); border: 1px solid var(--line);  
+    font-family: 'DM Serif Display', serif; font-size: 1rem; color: var(--gold-light);  
+  }  
+  
+  /* ─────────────────────────────────── SLIDE 5 ── */  
+  #s5 { background: #08080f; }  
+  #s5 .mod-title { font-size: clamp(2.2rem, 3.5vw, 3rem); margin-bottom: 1.5rem; }  
+  #s5 .modules-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.75rem; }  
+  #s5 .module-card {  
+    padding: 1rem; border-radius: 10px; cursor: default;  
+    border: 1px solid rgba(255,255,255,0.06);  
+    background: rgba(255,255,255,0.02);  
+    transition: all 0.25s;  
+  }  
+  #s5 .module-card:hover {  
+    border-color: var(--gold); background: rgba(200,169,110,0.07);  
+    transform: translateY(-3px);  
+  }  
+  #s5 .mod-num {  
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem;  
+    color: rgba(200,169,110,0.3); line-height: 1;  
+  }  
+  #s5 .mod-name {  
+    font-size: 0.8rem; font-weight: 600; color: var(--paper);  
+    margin: 0.3rem 0 0.4rem; line-height: 1.3;  
+  }  
+  #s5 .mod-tag {  
+    display: inline-block; font-size: 0.65rem; padding: 0.2rem 0.5rem;  
+    border-radius: 20px; background: rgba(200,169,110,0.1);  
+    color: var(--gold); letter-spacing: 0.08em; text-transform: uppercase;  
+  }  
+  #s5 .bottom-note {  
+    margin-top: 1.2rem; padding: 0.9rem 1.4rem;  
+    background: rgba(200,169,110,0.06); border: 1px solid var(--line);  
+    border-radius: 8px; text-align: center;  
+    font-family: 'DM Serif Display', serif; font-size: 0.95rem; color: var(--gold-light);  
+  }  
+  
+  /* ─────────────────────────────────── SLIDE 6 ── */  
+  #s6 { background: #080c0c; }  
+  #s6 .case-title { font-size: clamp(2.2rem, 3.5vw, 3rem); margin-bottom: 1.5rem; }  
+  #s6 .three-cols { display: grid; grid-template-columns: 1fr auto 1fr 1fr; gap: 1.2rem; align-items: start; }  
+  #s6 .col-header {  
+    font-family: 'Bebas Neue', sans-serif; font-size: 0.9rem;  
+    letter-spacing: 0.2em; margin-bottom: 0.8rem;  
+    padding-bottom: 0.5rem;  
+  }  
+  #s6 .before .col-header { color: var(--red); border-bottom: 2px solid var(--red); }  
+  #s6 .after .col-header { color: var(--teal); border-bottom: 2px solid var(--teal); }  
+  #s6 .result .col-header { color: var(--gold); border-bottom: 2px solid var(--gold); }  
+  #s6 .case-item {  
+    font-size: 0.82rem; color: rgba(245,242,236,0.7);  
+    padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);  
+    display: flex; align-items: flex-start; gap: 0.5rem;  
+  }  
+  #s6 .case-item .bi { color: var(--red); }  
+  #s6 .case-item .ai { color: var(--teal); }  
+  #s6 .case-item .ri { color: var(--gold); font-size: 0.9rem; }  
+  #s6 .arrow-col {  
+    display: flex; align-items: center; justify-content: center;  
+    padding-top: 2.5rem;  
+    font-size: 2rem; color: rgba(200,169,110,0.3);  
+  }  
+  #s6 .result-metric {  
+    font-size: 0.82rem; color: rgba(245,242,236,0.7);  
+    padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);  
+    display: flex; align-items: center; gap: 0.5rem;  
+  }  
+  #s6 .result-metric .val { font-weight: 600; color: var(--gold); }  
+  
+  /* ─────────────────────────────────── SLIDE 7 ── */  
+  #s7 { background: #08080d; }  
+  #s7 .plan-layout { display: grid; grid-template-columns: 1fr 1.3fr; gap: 4rem; align-items: start; }  
+  #s7 .plan-badge {  
+    display: inline-block; font-family: 'Bebas Neue', sans-serif;  
+    font-size: 0.8rem; letter-spacing: 0.2em; padding: 0.3rem 0.9rem;  
+    border-radius: 20px; border: 1px solid var(--gold); color: var(--gold);  
+    margin-bottom: 1rem;  
+  }  
+  #s7 .plan-title { font-size: clamp(2.5rem, 4vw, 4rem); }  
+  #s7 .plan-title .gr { color: var(--gold); }  
+  #s7 .plan-sub { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; line-height: 1.6; }  
+  #s7 .include-list { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1.5rem; }  
+  #s7 .include-list li {  
+    display: flex; align-items: flex-start; gap: 0.8rem;  
+    font-size: 0.88rem; color: rgba(245,242,236,0.8);  
+    padding: 0.8rem 1rem; border-radius: 8px;  
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);  
+  }  
+  #s7 .include-list li .chk { color: var(--gold); flex-shrink: 0; }  
+  #s7 .result-box {  
+    margin-top: 1.5rem; padding: 1.2rem 1.5rem;  
+    background: linear-gradient(135deg, rgba(200,169,110,0.1), rgba(26,107,107,0.08));  
+    border-radius: 12px; border: 1px solid rgba(200,169,110,0.2);  
+  }  
+  #s7 .result-box p { font-size: 0.85rem; color: rgba(245,242,236,0.7); }  
+  #s7 .result-box strong { color: var(--gold-light); display: block; margin-top: 0.4rem; font-size: 0.95rem; }  
+  #s7 .plan-quote {  
+    margin-top: 1.5rem; padding: 1.2rem;  
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);  
+    font-family: 'DM Serif Display', serif; font-style: italic;  
+    font-size: 1rem; line-height: 1.6; color: rgba(245,242,236,0.75);  
+  }  
+  
+  /* ─────────────────────────────────── SLIDE 8 ── */  
+  #s8 { background: #08090f; }  
+  #s8 .impact-title { font-size: clamp(2.5rem, 4vw, 4rem); text-align: center; margin-bottom: 2rem; }  
+  #s8 .metrics-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; }  
+  #s8 .metric-card {  
+    padding: 1.5rem; border-radius: 12px; text-align: center;  
+    border: 1px solid rgba(255,255,255,0.07);  
+    background: rgba(255,255,255,0.025);  
+    transition: all 0.3s;  
+  }  
+  #s8 .metric-card:hover { transform: translateY(-4px); border-color: var(--gold); }  
+  #s8 .metric-icon { font-size: 2rem; margin-bottom: 0.5rem; }  
+  #s8 .metric-label {  
+    font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em;  
+    color: var(--muted); margin-bottom: 0.4rem;  
+  }  
+  #s8 .metric-val {  
+    font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--gold);  
+    line-height: 1;  
+  }  
+  #s8 .metric-desc { font-size: 0.76rem; color: rgba(245,242,236,0.5); margin-top: 0.3rem; }  
+  #s8 .power-line {  
+    grid-column: 1/-1; margin-top: 0.5rem; padding: 1rem 2rem;  
+    text-align: center; border-radius: 10px;  
+    background: linear-gradient(90deg, rgba(200,169,110,0.08), rgba(26,107,107,0.08), rgba(200,169,110,0.08));  
+    border: 1px solid var(--line);  
+    font-family: 'DM Serif Display', serif; font-size: 1.05rem; color: var(--gold-light);  
+  }  
+  
+  /* ─────────────────────────────────── SLIDE 9 ── */  
+  #s9 { background: #0a0805; }  
+  #s9 .urgency-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; }  
+  #s9 .urg-title { font-size: clamp(2.8rem, 5vw, 4.5rem); }  
+  #s9 .urg-title .now { color: var(--gold); }  
+  #s9 .reality-list { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1.5rem; }  
+  #s9 .reality-item {  
+    display: flex; align-items: flex-start; gap: 1rem;  
+    padding: 0.9rem 1rem; border-radius: 8px;  
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);  
+    font-size: 0.88rem; color: rgba(245,242,236,0.75);  
+    transition: all 0.2s;  
+  }  
+  #s9 .reality-item:hover { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.2); }  
+  #s9 .reality-item .ri-dot {  
+    width: 8px; height: 8px; border-radius: 50%; background: var(--gold);  
+    flex-shrink: 0; margin-top: 5px;  
+  }  
+  #s9 .urgency-quote {  
+    padding: 2rem; border-radius: 16px;  
+    background: linear-gradient(135deg, rgba(200,169,110,0.1), rgba(200,169,110,0.03));  
+    border: 1px solid rgba(200,169,110,0.25);  
+  }  
+  #s9 .urgency-quote p { font-family: 'DM Serif Display', serif; font-size: 1.15rem; line-height: 1.7; color: var(--gold-light); }  
+  #s9 .urgency-quote .author { font-size: 0.75rem; color: var(--muted); margin-top: 1rem; letter-spacing: 0.1em; text-transform: uppercase; }  
+  
+  /* ─────────────────────────────────── SLIDE 10 ── */  
+  #s10 { background: var(--ink); }  
+  #s10 .cta-content { text-align: center; max-width: 680px; margin: 0 auto; }  
+  #s10 .step-badge {  
+    display: inline-block; font-family: 'Bebas Neue', sans-serif;  
+    font-size: 0.75rem; letter-spacing: 0.25em; padding: 0.3rem 1rem;  
+    border-radius: 20px; border: 1px solid var(--gold); color: var(--gold);  
+    margin-bottom: 1.5rem;  
+  }  
+  #s10 .cta-title { font-size: clamp(3rem, 6vw, 5.5rem); line-height: 0.92; }  
+  #s10 .cta-title .gold { color: var(--gold); }  
+  #s10 .phase-box {  
+    margin: 2rem auto; padding: 1.5rem 2rem;  
+    border-radius: 14px; border: 1px solid rgba(200,169,110,0.25);  
+    background: rgba(200,169,110,0.05);  
+    max-width: 500px;  
+  }  
+  #s10 .phase-box h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.2em; color: var(--gold); margin-bottom: 0.8rem; }  
+  #s10 .phase-steps { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }  
+  #s10 .phase-step {  
+    padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.78rem;  
+    background: rgba(200,169,110,0.1); color: var(--gold-light);  
+    border: 1px solid rgba(200,169,110,0.2);  
+  }  
+  #s10 .cta-body { font-size: 0.9rem; color: rgba(245,242,236,0.6); line-height: 1.7; margin: 1.5rem 0; }  
+  #s10 .cta-btn {  
+    display: inline-flex; align-items: center; gap: 0.75rem;  
+    padding: 1rem 2.5rem; border-radius: 50px;  
+    background: linear-gradient(135deg, var(--gold), #a88540);  
+    color: var(--ink); font-weight: 700; font-size: 0.9rem;  
+    letter-spacing: 0.05em; text-decoration: none;  
+    border: none; cursor: pointer;  
+    box-shadow: 0 8px 30px rgba(200,169,110,0.3);  
+    transition: all 0.3s; text-transform: uppercase;  
+  }  
+  #s10 .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(200,169,110,0.45); }  
+  
+  /* ── RESPONSIVE ── */  
+  @media (max-width: 720px) {  
+    #s1 .hero-grid, #s2 .two-col, #s3 .opp-layout,  
+    #s6 .three-cols, #s7 .plan-layout, #s9 .urgency-layout { grid-template-columns: 1fr; }  
+    #s1 .hero-visual, #s6 .arrow-col { display: none; }  
+    #s5 .modules-grid { grid-template-columns: repeat(2,1fr); }  
+    #s8 .metrics-grid { grid-template-columns: repeat(2,1fr); }  
+    .slide { padding: 4.5rem 1.2rem 1.5rem; }  
+  }  
+</style>  
+</head>  
+<body>  
+  
+<div class="grid-bg"></div>  
+<div class="noise"></div>  
+  
+<!-- NAV -->  
+<nav>  
+  <div class="nav-brand">Consultoría · IA</div>  
+  <div class="nav-controls">  
+    <span class="nav-counter" id="counter">01 / 10</span>  
+    <button class="nav-btn" id="prevBtn" onclick="go(-1)">‹</button>  
+    <button class="nav-btn" id="nextBtn" onclick="go(1)">›</button>  
+  </div>  
+</nav>  
+  
+<div class="deck">  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 1 -->  
+  <div class="slide active" id="s1">  
+    <div class="content">  
+      <div class="hero-grid">  
+        <div>  
+          <div class="eyebrow">Sistema Modular de Asesoría Estratégica</div>  
+          <h1 class="display big-title">  
+            Transforma<span style="color:var(--paper)">ción</span><br>  
+            <span>Inteligente</span>  
+          </h1>  
+          <p class="tagline">Escala tu consultora, vende más y opera mejor<br>con Inteligencia Artificial estratégica.</p>  
+          <div class="impact-box">  
+            "No se trata de incorporar tecnología.<br>  
+            Se trata de construir una ventaja<br>competitiva sostenible."  
+          </div>  
+        </div>  
+        <div class="hero-visual">  
+          <div class="orbit">  
+            <div class="n1 orbit-node">🎯</div>  
+            <div class="n2 orbit-node">⚡</div>  
+            <div class="n3 orbit-node">📈</div>  
+            <div class="n4 orbit-node">🔄</div>  
+            <div class="orbit-center">  
+              <div class="orbit-icon">🤖</div>  
+            </div>  
+          </div>  
+        </div>  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 2 -->  
+  <div class="slide" id="s2">  
+    <div class="content">  
+      <div class="two-col">  
+        <div class="left-side">  
+          <div class="big-num">02</div>  
+          <div class="eyebrow">El Problema Actual</div>  
+          <h2 class="display main-title">  
+            El crecimiento<br>tiene un <em>freno</em>  
+          </h2>  
+          <div class="quote-block">  
+            <p>"El crecimiento se frena cuando todo depende de una sola persona."</p>  
+          </div>  
+        </div>  
+        <div>  
+          <p class="body-sm" style="margin-bottom:1rem;">Hoy, muchas consultoras enfrentan los mismos obstáculos estructurales:</p>  
+          <ul class="pain-list">  
+            <li><span class="icon">✗</span> Alta dependencia del fundador</li>  
+            <li><span class="icon">✗</span> Seguimiento manual de prospectos</li>  
+            <li><span class="icon">✗</span> Dificultad para escalar sin contratar más personas</li>  
+            <li><span class="icon">✗</span> Pérdida de oportunidades comerciales</li>  
+            <li><span class="icon">✗</span> Procesos lentos y repetitivos</li>  
+            <li><span class="icon">✗</span> Baja diferenciación frente a la competencia</li>  
+            <li><span class="icon">✗</span> Poco tiempo para estrategia por exceso de operación</li>  
+          </ul>  
+        </div>  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 3 -->  
+  <div class="slide" id="s3">  
+    <div class="content">  
+      <div class="opp-layout">  
+        <div>  
+          <div class="eyebrow">La Oportunidad</div>  
+          <h2 class="display section-title">  
+            La IA no<br>reemplaza.<br>  
+            <span class="accent">Multiplica.</span>  
+          </h2>  
+          <p class="body-sm" style="margin-top:1rem;">Los consultores que adoptan IA estratégicamente no trabajan más. Operan con más inteligencia, mayor margen y capacidad de escalar sin límite de horas.</p>  
+        </div>  
+        <div>  
+          <div class="benefits-grid">  
+            <div class="benefit-card"><span class="bc-icon">⚙</span>Automatiza tareas repetitivas</div>  
+            <div class="benefit-card"><span class="bc-icon">🎯</span>Mejora captación y conversión</div>  
+            <div class="benefit-card"><span class="bc-icon">📐</span>Procesos comerciales escalables</div>  
+            <div class="benefit-card"><span class="bc-icon">✍️</span>Contenido inteligente de alto valor</div>  
+            <div class="benefit-card"><span class="bc-icon">🔔</span>Seguimiento y cierre optimizados</div>  
+            <div class="benefit-card"><span class="bc-icon">💰</span>Reducción de costos operativos</div>  
+            <div class="benefit-card"><span class="bc-icon">📈</span>Mayor margen y productividad</div>  
+            <div class="benefit-card"><span class="bc-icon">🚀</span>Escalabilidad sin fricción</div>  
+            <div class="teal-quote">"La IA no reduce valor. Multiplica capacidad."</div>  
+          </div>  
+        </div>  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 4 -->  
+  <div class="slide" id="s4">  
+    <div class="content">  
+      <div class="eyebrow">Nuestra Solución</div>  
+      <h2 class="display sol-title">Sistema Modular de Consultoría IA</h2>  
+      <div class="pillars">  
+        <div class="pillar p1">  
+          <div class="pillar-icon">🧲</div>  
+          <div class="pillar-label">Atraer</div>  
+          <div class="pillar-desc">Leads calificados con estrategia IA</div>  
+        </div>  
+        <div class="pillar p2">  
+          <div class="pillar-icon">🔁</div>  
+          <div class="pillar-label">Convertir</div>  
+          <div class="pillar-desc">Más cierres con menor esfuerzo</div>  
+        </div>  
+        <div class="pillar p3">  
+          <div class="pillar-icon">⚡</div>  
+          <div class="pillar-label">Automatizar</div>  
+          <div class="pillar-desc">Procesos sin intervención manual</div>  
+        </div>  
+        <div class="pillar p4">  
+          <div class="pillar-icon">📊</div>  
+          <div class="pillar-label">Escalar</div>  
+          <div class="pillar-desc">Crecer sin depender del fundador</div>  
+        </div>  
+        <div class="pillar p5">  
+          <div class="pillar-icon">🎯</div>  
+          <div class="pillar-label">Optimizar</div>  
+          <div class="pillar-desc">Mejora continua basada en datos</div>  
+        </div>  
+      </div>  
+      <div class="approach-box">  
+        No vendemos herramientas. &nbsp;·&nbsp; Construimos resultados.  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 5 -->  
+  <div class="slide" id="s5">  
+    <div class="content">  
+      <div class="eyebrow">Los 8 Módulos</div>  
+      <h2 class="display mod-title">Arquitectura del Sistema</h2>  
+      <div class="modules-grid">  
+        <div class="module-card">  
+          <div class="mod-num">01</div>  
+          <div class="mod-name">Diagnóstico Estratégico IA</div>  
+          <span class="mod-tag">Estrategia</span>  
+        </div>  
+        <div class="module-card">  
+          <div class="mod-num">02</div>  
+          <div class="mod-name">Diseño de Soluciones IA</div>  
+          <span class="mod-tag">Diseño</span>  
+        </div>  
+        <div class="module-card">  
+          <div class="mod-num">03</div>  
+          <div class="mod-name">Implementación de Sistemas</div>  
+          <span class="mod-tag">Ejecución</span>  
+        </div>  
+        <div class="module-card">  
+          <div class="mod-num">04</div>  
+          <div class="mod-name">Entrenamiento y Adopción</div>  
+          <span class="mod-tag">Capacitación</span>  
+        </div>  
+        <div class="module-card">  
+          <div class="mod-num">05</div>  
+          <div class="mod-name">Optimización Continua</div>  
+          <span class="mod-tag">Mejora</span>  
+        </div>  
+        <div class="module-card">  
+          <div class="mod-num">06</div>  
+          <div class="mod-name">Generación de Contenido IA</div>  
+          <span class="mod-tag">Marketing</span>  
+        </div>  
+        <div class="module-card">  
+          <div class="mod-num">07</div>  
+          <div class="mod-name">Revenue AI — Ventas</div>  
+          <span class="mod-tag">Ingresos</span>  
+        </div>  
+        <div class="module-card">  
+          <div class="mod-num">08</div>  
+          <div class="mod-name">Automatización de Procesos</div>  
+          <span class="mod-tag">Operaciones</span>  
+        </div>  
+      </div>  
+      <div class="bottom-note">"Cada módulo resuelve un problema real de negocio."</div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 6 -->  
+  <div class="slide" id="s6">  
+    <div class="content">  
+      <div class="eyebrow">Caso de Uso Real</div>  
+      <h2 class="display case-title">Consultora Independiente · Transformada</h2>  
+      <div class="three-cols">  
+        <div class="before">  
+          <div class="col-header">Antes</div>  
+          <div class="case-item"><span class="bi">✗</span> Seguimiento 100% manual</div>  
+          <div class="case-item"><span class="bi">✗</span> Propuestas lentas y genéricas</div>  
+          <div class="case-item"><span class="bi">✗</span> Dependencia total del fundador</div>  
+          <div class="case-item"><span class="bi">✗</span> Fuga constante de prospectos</div>  
+          <div class="case-item"><span class="bi">✗</span> Baja tasa de conversión</div>  
+        </div>  
+        <div class="arrow-col">→</div>  
+        <div class="after">  
+          <div class="col-header">Después</div>  
+          <div class="case-item"><span class="ai">✓</span> Embudo automatizado con IA</div>  
+          <div class="case-item"><span class="ai">✓</span> CRM + lead scoring inteligente</div>  
+          <div class="case-item"><span class="ai">✓</span> Procesos que operan solos</div>  
+          <div class="case-item"><span class="ai">✓</span> Video personalizado automático</div>  
+          <div class="case-item"><span class="ai">✓</span> Seguimiento sin esfuerzo manual</div>  
+        </div>  
+        <div class="result">  
+          <div class="col-header">Resultado</div>  
+          <div class="result-metric"><span class="ri">↑</span><span>Más ventas cerradas</span></div>  
+          <div class="result-metric"><span class="ri">↑</span><span>Mayor conversión de leads</span></div>  
+          <div class="result-metric"><span class="ri">↓</span><span>Menos desgaste operativo</span></div>  
+          <div class="result-metric"><span class="ri">↑</span><span>Más tiempo para estrategia</span></div>  
+          <div class="result-metric"><span class="ri">↑</span><span>Capacidad de escalar</span></div>  
+        </div>  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 7 -->  
+  <div class="slide" id="s7">  
+    <div class="content">  
+      <div class="plan-layout">  
+        <div>  
+          <div class="plan-badge">Plan Recomendado</div>  
+          <h2 class="display plan-title">Plan<br><span class="gr">Growth</span></h2>  
+          <p class="plan-sub">Diseñado para consultoras que quieren operar con mayor inteligencia y escalar sin aumentar costos fijos.</p>  
+          <div class="plan-quote">  
+            "No crecer más trabajando.<br>Crecer mejor operando."  
+          </div>  
+        </div>  
+        <div>  
+          <p class="body-sm" style="margin-bottom:0.5rem;">Este plan incluye:</p>  
+          <ul class="include-list">  
+            <li><span class="chk">✔</span>Diagnóstico estratégico completo</li>  
+            <li><span class="chk">✔</span>Diseño de solución personalizada</li>  
+            <li><span class="chk">✔</span>Implementación inicial del sistema</li>  
+            <li><span class="chk">✔</span>Automatización comercial</li>  
+            <li><span class="chk">✔</span>Capacitación inicial al equipo</li>  
+            <li><span class="chk">✔</span>Optimización base del sistema</li>  
+          </ul>  
+          <div class="result-box">  
+            <p>Resultado esperado:</p>  
+            <strong>Sistema comercial más inteligente, escalable y rentable</strong>  
+          </div>  
+        </div>  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 8 -->  
+  <div class="slide" id="s8">  
+    <div class="content">  
+      <div class="eyebrow">Impacto Esperado</div>  
+      <h2 class="display impact-title">Resultados de Negocio</h2>  
+      <div class="metrics-grid">  
+        <div class="metric-card">  
+          <div class="metric-icon">📈</div>  
+          <div class="metric-label">Ingresos</div>  
+          <div class="metric-val">+Ingresos</div>  
+          <div class="metric-desc">Aumento sostenido de facturación</div>  
+        </div>  
+        <div class="metric-card">  
+          <div class="metric-icon">📉</div>  
+          <div class="metric-label">Costos</div>  
+          <div class="metric-val">−Costos</div>  
+          <div class="metric-desc">Reducción de gasto operativo</div>  
+        </div>  
+        <div class="metric-card">  
+          <div class="metric-icon">⚙</div>  
+          <div class="metric-label">Eficiencia</div>  
+          <div class="metric-val">+Eficiencia</div>  
+          <div class="metric-desc">Mayor output por hora-equipo</div>  
+        </div>  
+        <div class="metric-card">  
+          <div class="metric-icon">🧠</div>  
+          <div class="metric-label">Decisiones</div>  
+          <div class="metric-val">Mejores</div>  
+          <div class="metric-desc">Basadas en datos e IA</div>  
+        </div>  
+        <div class="metric-card">  
+          <div class="metric-icon">🚀</div>  
+          <div class="metric-label">Escalabilidad</div>  
+          <div class="metric-val">Ilimitada</div>  
+          <div class="metric-desc">Sin contratar más personas</div>  
+        </div>  
+        <div class="metric-card">  
+          <div class="metric-icon">🏆</div>  
+          <div class="metric-label">Posición</div>  
+          <div class="metric-val">Top</div>  
+          <div class="metric-desc">Diferenciación competitiva real</div>  
+        </div>  
+        <div class="power-line">  
+          "La IA bien implementada no es gasto. Es rentabilidad."  
+        </div>  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 9 -->  
+  <div class="slide" id="s9">  
+    <div class="content">  
+      <div class="urgency-layout">  
+        <div>  
+          <div class="eyebrow">Por Qué Ahora</div>  
+          <h2 class="display urg-title">La ventaja<br>no espera<br><span class="now">.</span></h2>  
+          <div class="reality-list">  
+            <div class="reality-item"><div class="ri-dot"></div>Tus clientes ya exigen mayor velocidad de respuesta</div>  
+            <div class="reality-item"><div class="ri-dot"></div>Tu competencia ya está explorando automatización</div>  
+            <div class="reality-item"><div class="ri-dot"></div>La eficiencia operativa ya no es opcional</div>  
+            <div class="reality-item"><div class="ri-dot"></div>El tiempo operativo tiene un costo real y medible</div>  
+          </div>  
+        </div>  
+        <div class="urgency-quote">  
+          <p>"La pregunta no es si incorporarás IA a tu consultora.<br><br>La pregunta es si lo harás antes o después que tu competencia."</p>  
+          <div class="author">— Sistema Modular · Consultoría IA</div>  
+        </div>  
+      </div>  
+    </div>  
+  </div>  
+  
+  <!-- ══════════════════════════════════════════ SLIDE 10 -->  
+  <div class="slide" id="s10">  
+    <div class="content">  
+      <div class="cta-content">  
+        <div class="step-badge">Próximo Paso · Primera Etapa</div>  
+        <h2 class="display cta-title">  
+          De la estrategia<br>a la <span class="gold">ejecución</span>  
+        </h2>  
+        <div class="phase-box">  
+          <h3>Primera Etapa Incluye</h3>  
+          <div class="phase-steps">  
+            <div class="phase-step">Diagnóstico</div>  
+            <div class="phase-step">Diseño</div>  
+            <div class="phase-step">Implementación Inicial</div>  
+          </div>  
+        </div>  
+        <p class="cta-body">  
+          Convierte tu consultora en un sistema más rentable, automatizado y escalable.<br>  
+          Estamos listos para construir esto contigo.  
+        </p>  
+        <button class="cta-btn">  
+          Iniciar Ahora &nbsp;→  
+        </button>  
+      </div>  
+    </div>  
+  </div>  
+  
+</div><!-- /deck -->  
+  
+<!-- DOTS -->  
+<div class="dots" id="dots"></div>  
+  
+<!-- PROGRESS -->  
+<div class="progress">  
+  <div class="progress-fill" id="progressFill"></div>  
+</div>  
+  
+<script>  
+  const slides = document.querySelectorAll('.slide');  
+  const total = slides.length;  
+  let current = 0;  
+  
+  // Build dots  
+  const dotsEl = document.getElementById('dots');  
+  slides.forEach((_,i) => {  
+    const d = document.createElement('button');  
+    d.className = 'dot' + (i===0?' active':'');  
+    d.onclick = () => goTo(i);  
+    dotsEl.appendChild(d);  
+  });  
+  
+  function goTo(n) {  
+    slides[current].classList.remove('active');  
+    document.querySelectorAll('.dot')[current].classList.remove('active');  
+    current = Math.max(0, Math.min(total-1, n));  
+    slides[current].classList.add('active');  
+    document.querySelectorAll('.dot')[current].classList.add('active');  
+    document.getElementById('counter').textContent =  
+      String(current+1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');  
+    document.getElementById('progressFill').style.width =  
+      ((current+1)/total*100) + '%';  
+  }  
+  
+  function go(dir) { goTo(current + dir); }  
+  
+  // Keyboard  
+  document.addEventListener('keydown', e => {  
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);  
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   go(-1);  
+  });  
+  
+  // Touch swipe  
+  let startX = 0;  
+  document.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });  
+  document.addEventListener('touchend',   e => {  
+    const dx = e.changedTouches[0].clientX - startX;  
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);  
+  });  
+  
+  // Init  
+  goTo(0);  
+</script>  
+</body>  
+</html> 
