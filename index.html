@@ -29,6 +29,35 @@
     width: 100vw;  
     cursor: default;  
   }  
+  .nav-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.nav-team {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.nav-person {
+  font-size: 0.72rem;
+  color: rgba(245,242,236,0.7);
+  letter-spacing: 0.03em;
+}
+
+.nav-person span {
+  color: var(--gold);
+  margin-right: 0.35rem;
+  text-transform: uppercase;
+  font-size: 0.65rem;
+}
+
+.nav-person strong {
+  color: var(--paper);
+  font-weight: 600;
+}
   
   /* ── NAV ── */  
   nav {  
@@ -468,14 +497,29 @@
 <div class="noise"></div>  
   
 <!-- NAV -->  
-<nav>  
-  <div class="nav-brand">Consultoría · IA</div>  
-  <div class="nav-controls">  
-    <span class="nav-counter" id="counter">01 / 10</span>  
-    <button class="nav-btn" id="prevBtn" onclick="go(-1)">‹</button>  
-    <button class="nav-btn" id="nextBtn" onclick="go(1)">›</button>  
-  </div>  
-</nav>  
+<nav>
+  <div class="nav-left">
+    <div class="nav-brand">Consultoría · IA</div>
+
+    <div class="nav-team">
+      <div class="nav-person">
+        <span>Dirección Estratégica:</span>
+        <strong>Ricardo Fernández Lenis</strong>
+      </div>
+
+      <div class="nav-person">
+        <span>Equipo de Implementación:</span>
+        <strong>Marketing Chile Org</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-controls">
+    <span class="nav-counter" id="counter">01 / 10</span>
+    <button class="nav-btn" id="prevBtn" onclick="go(-1)">‹</button>
+    <button class="nav-btn" id="nextBtn" onclick="go(1)">›</button>
+  </div>
+</nav> 
   
 <div class="deck">  
   
